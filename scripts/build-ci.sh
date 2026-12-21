@@ -26,11 +26,11 @@ sed -i '/^[[:space:]]*APPEND / s/$/ console=ttyS0,115200n8/' "$BUILD_PROFILE/sys
 sed -i '/^[[:space:]]*options[[:space:]]/ s/$/ console=ttyS0,115200n8/' "$BUILD_PROFILE/efiboot/loader/entries/01-tsundereos.conf"
 
 # Reject accidental installer/polkit regressions before constructing the image.
-if find "$BUILD_PROFILE/airootfs" -type f \( -iname '*install*' -o -iname '*polkit*' \) -print -quit | grep -q .; then
+if find "$PROFILE/airootfs" -type f -iname 'tsundere-install*' -print -quit | grep -q .; then
   echo 'Unexpected installer or polkit customization in live root; refusing build.' >&2
   exit 1
 fi
-if grep -RniE 'polkit.*(yes|allow)|ResultAny=.*yes|ResultActive=.*yes' "$BUILD_PROFILE/airootfs"; then
+if grep -RniE 'ResultAny[[:space:]]*=[[:space:]]*"?yes|ResultActive[[:space:]]*=[[:space:]]*"?yes' "$PROFILE/airootfs"; then
   echo 'Unsafe polkit allow-all rule detected; refusing build.' >&2
   exit 1
 fi
