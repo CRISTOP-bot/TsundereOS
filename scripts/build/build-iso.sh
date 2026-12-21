@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+# scripts/build/build-iso.sh -> repo root es ../..
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 PROFILE="$ROOT/archiso/profile"
 OUT=${OUT:-"$ROOT/out"}
 WORK=${WORK:-"$ROOT/work"}
@@ -13,22 +14,21 @@ trap 'rc=$?; echo "BUILD_EXIT_STATUS=$rc"; exit "$rc"' EXIT
 pacman -Syu --noconfirm --needed archiso qemu-system-x86 edk2-ovmf
 RELENG=/usr/share/archiso/configs/releng
 [[ -f "$RELENG/profiledef.sh" ]] || { echo "official archiso releng profile missing" >&2; exit 1; }
-# Start with the distribution-provided releng profile; overlay only TsundereOS-owned files.
+# Profile entrypoint is our own archiso/profile. Do NOT inherit the full releng
+# rescue package set: that pushes the ISO over the 1,500,000,000-byte limit.
 BUILD_PROFILE="$WORK/profile"
 rm -rf "$BUILD_PROFILE"
 mkdir -p "$BUILD_PROFILE"
 cp -a "$PROFILE/." "$BUILD_PROFILE/"
-# Fase 1 NO hereda el set completo de rescate de releng (eso dispara la ISO >1.5GB).
-# Partimos del perfil propio y solo tomamos de releng lo imprescindible de boot/instalador si falta en el perfil.
-for f in "$RELENG/bootmodes" "$RELENG/syslinux" "$RELENG/efiboot"; do :; done
-# Asegurar syslinux/efiboot del perfil oficial si el propio no los trae completos
+# Borrow only boot scaffolding from official releng when our profile lacks a file,
+# then overlay our own syslinux/efiboot entries (linux-zen labels win).
 cp -a "$RELENG/syslinux/." "$BUILD_PROFILE/syslinux/" 2>/dev/null || true
 cp -a "$RELENG/efiboot/." "$BUILD_PROFILE/efiboot/" 2>/dev/null || true
 cp -a "$PROFILE/syslinux/." "$BUILD_PROFILE/syslinux/" 2>/dev/null || true
 cp -a "$PROFILE/efiboot/." "$BUILD_PROFILE/efiboot/" 2>/dev/null || true
-# Lista final = solo paquete propio recortado (fuente: archiso/profile/packages.tsundere.x86_64)
-sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$PROFILE/packages.tsundere.x86_64" | sort -u > "$BUILD_PROFILE/packages.x86_64"
-[[ -f "$BUILD_PROFILE/packages.x86_64" && -s "$BUILD_PROFILE/packages.x86_64" ]] || { echo "empty final package list" >&2; exit 1; }
+# Final package list: our trimmed set only (packages.tsundere.x86_64, mirrored to packages.x86_64).
+grep -v '^[[:space:]]*#' "$PROFILE/packages.tsundere.x86_64" | grep -v '^[[:space:]]*$' | sort -u > "$BUILD_PROFILE/packages.x86_64"
+[[ -s "$BUILD_PROFILE/packages.x86_64" ]] || { echo "empty final package list" >&2; exit 1; }
 # Serial console is necessary for observable headless boot evidence in QEMU.
 sed -i '/^[[:space:]]*APPEND / s/$/ console=ttyS0,115200n8/' "$BUILD_PROFILE/syslinux/archiso_sys-linux.cfg"
 sed -i '/^[[:space:]]*options[[:space:]]/ s/$/ console=ttyS0,115200n8/' "$BUILD_PROFILE/efiboot/loader/entries/01-tsundereos.conf"
