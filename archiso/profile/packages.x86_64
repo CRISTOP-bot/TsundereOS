@@ -1,16 +1,12 @@
-# TsundereOS Fase 1 - base generica x86-64 (SIN CachyOS v3 todavia)
-# Decision red: iwd + systemd-networkd/resolved (no NetworkManager)
+# TsundereOS additions. Fase 1 generica x86-64, sin CachyOS v3.
+# Recorte para <=1.5GB: un solo file manager (pcmanfm-qt), sin thunar/gvfs/git/vim/zsh completos.
 base
 linux-zen
-linux-firmware-amdgpu
-linux-firmware-atheros
-linux-firmware-intel
-linux-firmware-realtek
-linux-firmware-whence
+linux-firmware
 intel-ucode
 amd-ucode
-mkinitcpio
 archiso
+mkinitcpio-archiso
 grub
 syslinux
 efibootmgr
@@ -23,10 +19,7 @@ gptfdisk
 arch-install-scripts
 sudo
 nano
-vim
 less
-bash-completion
-zsh
 tzdata
 iwd
 pipewire
@@ -38,7 +31,6 @@ mesa
 vulkan-icd-loader
 vulkan-intel
 vulkan-radeon
-mesa-utils
 labwc
 foot
 waybar
@@ -54,18 +46,16 @@ xdg-desktop-portal
 xdg-desktop-portal-wlr
 polkit
 lxqt-policykit
-xwayland
+xorg-xwayland
 ttf-dejavu
 noto-fonts
 fastfetch
 nnn
 pcmanfm-qt
-gvfs
 xdg-utils
 brightnessctl
 acpi
 curl
-git
 htop
 openssh
 reflector

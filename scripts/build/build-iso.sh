@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PROFILE="$ROOT/archiso/profile"
 OUT=${OUT:-"$ROOT/out"}
 WORK=${WORK:-"$ROOT/work"}
@@ -17,10 +17,18 @@ RELENG=/usr/share/archiso/configs/releng
 BUILD_PROFILE="$WORK/profile"
 rm -rf "$BUILD_PROFILE"
 mkdir -p "$BUILD_PROFILE"
-cp -a "$RELENG/." "$BUILD_PROFILE/"
-# Preserve every package required by the official releng profile, then add our approved set.
 cp -a "$PROFILE/." "$BUILD_PROFILE/"
-cat "$RELENG/packages.x86_64" "$PROFILE/packages.tsundere.x86_64" | sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' | sort -u > "$BUILD_PROFILE/packages.x86_64"
+# Fase 1 NO hereda el set completo de rescate de releng (eso dispara la ISO >1.5GB).
+# Partimos del perfil propio y solo tomamos de releng lo imprescindible de boot/instalador si falta en el perfil.
+for f in "$RELENG/bootmodes" "$RELENG/syslinux" "$RELENG/efiboot"; do :; done
+# Asegurar syslinux/efiboot del perfil oficial si el propio no los trae completos
+cp -a "$RELENG/syslinux/." "$BUILD_PROFILE/syslinux/" 2>/dev/null || true
+cp -a "$RELENG/efiboot/." "$BUILD_PROFILE/efiboot/" 2>/dev/null || true
+cp -a "$PROFILE/syslinux/." "$BUILD_PROFILE/syslinux/" 2>/dev/null || true
+cp -a "$PROFILE/efiboot/." "$BUILD_PROFILE/efiboot/" 2>/dev/null || true
+# Lista final = solo paquete propio recortado (fuente: archiso/profile/packages.tsundere.x86_64)
+sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$PROFILE/packages.tsundere.x86_64" | sort -u > "$BUILD_PROFILE/packages.x86_64"
+[[ -f "$BUILD_PROFILE/packages.x86_64" && -s "$BUILD_PROFILE/packages.x86_64" ]] || { echo "empty final package list" >&2; exit 1; }
 # Serial console is necessary for observable headless boot evidence in QEMU.
 sed -i '/^[[:space:]]*APPEND / s/$/ console=ttyS0,115200n8/' "$BUILD_PROFILE/syslinux/archiso_sys-linux.cfg"
 sed -i '/^[[:space:]]*options[[:space:]]/ s/$/ console=ttyS0,115200n8/' "$BUILD_PROFILE/efiboot/loader/entries/01-tsundereos.conf"
