@@ -1,0 +1,14 @@
+[Unit]
+Description=Emit factual live-boot and idle memory evidence for CI
+After=basic.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tsundere-boot-evidence
+StandardOutput=console
+StandardError=console
+TTYPath=/dev/console
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

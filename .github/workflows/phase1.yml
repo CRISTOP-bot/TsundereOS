@@ -1,0 +1,37 @@
+name: TsundereOS Phase 1 — build and QEMU checks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tsundereos-phase1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-24.04
+    container:
+      image: archlinux:latest
+      options: --privileged
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Build ISO and test BIOS + UEFI boots
+        shell: bash
+        run: bash scripts/build-ci.sh
+      - name: Upload ISO and evidence (even on failure)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsundereos-phase1-${{ github.sha }}
+          path: |
+            out/*.iso
+            evidence/**
+          if-no-files-found: warn
+          retention-days: 14

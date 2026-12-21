@@ -1,7 +1,7 @@
-# TsundereOS — plan aprobado, Fase 1 en desarrollo
+# TsundereOS — approved Phase 1 plan
 
-Base Arch x86-64 genérica con linux-zen. CachyOS v3 será una variante posterior, tras construir y medir la base. Red: iwd y systemd-networkd/resolved, sin NetworkManager. Entorno propuesto: labwc. La estimación anterior de 825 MB no es una medición ni una promesa.
+Approved choices: generic x86-64 Arch Linux base, `linux-zen`, `labwc`, and one networking route: iwd + systemd-networkd/resolved. No CachyOS v3 repository in Phase 1; assess it later as a separate variant. Build and downloads belong on GitHub Actions.
 
-Fase 1 debe entregar perfil archiso, lista completa de paquetes realmente instalados con tamaños y versiones, log de build, ISO medida en bytes, evidencia QEMU BIOS y UEFI y RAM idle. Ninguna de estas pruebas ha sido completada. El instalador debe ser seguro, configurar BIOS y UEFI y probarse solo en un disco virtual; aún no existe una implementación validada.
+Phase 1 acceptance requires a reproducible archiso profile, exact installed package/version/size manifest and build logs, ISO bytes at or under 1,500,000,000, QEMU BIOS and UEFI userspace boot with serial login-prompt evidence, and actual idle RAM counters with method clearly stated. Console-only testing is not a desktop test; labwc must be assessed separately. A CI failure is a failure, never swallowed. The installer is deferred until its disk safety and BIOS/UEFI/user/locale/fstab/keyring/bootloader behavior is implemented and tested only on virtual disks. The removed unsafe installer and polkit allow-all rule must not return.
 
-No sustituir labwc por i3 sin identificar y reproducir el fallo concreto y evaluar implicaciones de X11. El workflow y los archivos actuales son prototipos no validados.
+No boot, size or memory results are asserted by this plan; refer to a specific Actions run and its evidence artifact for measurements.

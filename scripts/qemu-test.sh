@@ -1,18 +1,50 @@
 #!/usr/bin/env bash
-# Falla a i3 si labwc: no arranca bajo virtio-gpu/llvmpipe en 3 intentos,
-# o deja pantalla negra >60s, o crash wlroots en journal, o RAM idle labwc > i3+150MB.
-# Este script en Fase 1 solo verifica arranque CLI (sin escritorio) y mide RAM idle sin WM.
-set -u
-ISO="${1:?uso: qemu-test.sh iso [bios|uefi]}"
-MODE="${2:-bios}"
-mkdir -p qemu-logs
-if [[ "$MODE" == uefi ]]; then
-  OVMF_CODE=$(find /usr/share -name 'OVMF_CODE*.fd' 2>/dev/null | head -1)
-  OVMF_VARS=$(find /usr/share -name 'OVMF_VARS*.fd' 2>/dev/null | head -1)
-  [[ -n "$OVMF_CODE" ]] || { echo "OVMF no encontrado"; exit 1; }
-  cp "$OVMF_VARS" qemu-logs/OVMF_VARS.fd
-  timeout 180 qemu-system-x86_64 -m 2048 -machine accel=tcg -cpu max -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" -drive if=pflash,format=raw,file=qemu-logs/OVMF_VARS.fd -cdrom "$ISO" -boot order=d -nographic -serial file:qemu-logs/serial-uefi.log || true
-else
-  timeout 180 qemu-system-x86_64 -m 2048 -machine accel=tcg -cpu max -cdrom "$ISO" -boot order=d -nographic -serial file:qemu-logs/serial-bios.log || true
+set -Eeuo pipefail
+mode=${1:?usage: qemu-test.sh bios|uefi image.iso evidence-dir}
+iso=${2:?missing ISO}
+out=${3:?missing evidence dir}
+mkdir -p "$out"
+[[ -s "$iso" ]] || { echo "ISO missing or empty: $iso" >&2; exit 1; }
+case "$mode" in
+  bios) firmware=();;
+  uefi)
+    firmware_path=/usr/share/OVMF/OVMF_CODE.fd
+    [[ -r "$firmware_path" ]] || firmware_path=/usr/share/edk2/x64/OVMF_CODE.4m.fd
+    [[ -r "$firmware_path" ]] || { echo 'OVMF firmware not installed' >&2; exit 1; }
+    firmware=(-drive "if=pflash,format=raw,readonly=on,file=$firmware_path");;
+  *) echo "Unknown firmware mode: $mode" >&2; exit 2;;
+esac
+log="$out/qemu-$mode.log"
+stderr_log="$out/qemu-$mode.stderr.log"
+rm -f "$log" "$stderr_log"
+qemu-system-x86_64 \
+  -machine q35,accel=tcg -cpu max -m 2048 -smp 2 \
+  "${firmware[@]}" -cdrom "$iso" -boot d -display none -no-reboot \
+  -chardev file,id=serial0,path="$log" -serial chardev:serial0 \
+  -monitor none -no-shutdown -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
+  >"$stderr_log" 2>&1 &
+pid=$!
+cleanup() { kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
+trap cleanup EXIT
+# Require a userspace marker: an active QEMU process or boot-menu timeout alone never passes.
+for _ in $(seq 1 360); do
+  if grep -q 'TSUNDERE_BOOT_EVIDENCE=userspace-ready' "$log" 2>/dev/null; then break; fi
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "QEMU exited before reaching the evidence service (mode=$mode)" >&2
+    cat "$stderr_log" >&2 || true; cat "$log" >&2 || true
+    exit 1
+  fi
+  sleep 0.5
+done
+if ! grep -q 'TSUNDERE_BOOT_EVIDENCE=userspace-ready' "$log"; then
+  echo "Timed out waiting for userspace evidence (mode=$mode)" >&2
+  cat "$stderr_log" >&2 || true; cat "$log" >&2 || true
+  exit 1
 fi
-echo "Serial logs:"; ls -lh qemu-logs/; grep -i -E "linux version|archiso|tsundere|panic|error" qemu-logs/* 2>/dev/null | head -50 || true
+cat "$log"
+grep -Eq 'TSUNDERE_RAM_METHOD=' "$log" || { echo 'RAM measurement methodology marker missing' >&2; exit 1; }
+grep -Eqi 'login:' "$log" || { echo 'No serial login prompt observed; boot cannot be called usable' >&2; exit 1; }
+grep -Eq 'TSUNDERE_MemTotal:' "$log" || { echo 'Guest MemTotal missing' >&2; exit 1; }
+grep -Eq 'TSUNDERE_MemAvailable:' "$log" || { echo 'Guest MemAvailable missing' >&2; exit 1; }
+printf 'QEMU_%s_BOOT_EVIDENCE=PASS\n' "${mode^^}"
+printf '%s\n' "$log" > "$out/qemu-$mode-evidence-path.txt"

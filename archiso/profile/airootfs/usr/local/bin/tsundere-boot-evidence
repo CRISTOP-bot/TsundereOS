@@ -1,0 +1,9 @@
+#!/usr/bin/bash
+set -eu
+printf 'TSUNDERE_BOOT_EVIDENCE=userspace-ready\n'
+printf 'TSUNDERE_BOOT_MODE=%s\n' "$(cat /proc/cmdline)"
+printf 'TSUNDERE_RAM_METHOD=Guest /proc/meminfo after multi-user.target; VM configured 2048 MiB; console idle, no labwc session\n'
+awk '/^MemTotal:|^MemAvailable:|^MemFree:|^Buffers:|^Cached:/ {print "TSUNDERE_" $1 $2 " " $3 " kB"}' /proc/meminfo
+printf 'TSUNDERE_DEFAULT_TARGET=%s\n' "$(systemctl get-default)"
+if systemctl is-active --quiet serial-getty@ttyS0.service; then echo 'TSUNDERE_SERIAL_GETTY=active'; else echo 'TSUNDERE_SERIAL_GETTY=inactive'; fi
+if pgrep -x labwc >/dev/null; then echo 'TSUNDERE_LABWC=running'; else echo 'TSUNDERE_LABWC=not-running (graphical session not started/tested)'; fi
