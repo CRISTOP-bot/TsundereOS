@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Build ISO and test BIOS + UEFI boots
         shell: bash
-        run: bash scripts/build-ci.sh
+        run: bash scripts/build/build-iso.sh
       - name: Upload ISO and evidence (even on failure)
         if: always()
         uses: actions/upload-artifact@v4

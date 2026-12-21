@@ -56,7 +56,7 @@ pacman --root "$AIROOTFS" -Qi | awk '
 printf 'packages=%s\n' "$(wc -l < "$ROOT/evidence/packages-versions.txt")" | tee "$ROOT/evidence/package-count.txt"
 sha256sum "$ISO" | tee "$ROOT/evidence/iso.sha256"
 
-scripts="$ROOT/scripts/qemu-test.sh"
+scripts="$ROOT/scripts/test/qemu-boot.sh"
 "$scripts" bios "$ISO" "$ROOT/evidence"
 "$scripts" uefi "$ISO" "$ROOT/evidence"
 # State plainly that these are console-idle measurements; labwc is installed but not launched.
