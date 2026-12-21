@@ -49,7 +49,7 @@ xdg-desktop-portal
 xdg-desktop-portal-wlr
 polkit
 lxqt-policykit
-xwayland
+xorg-xwayland
 ttf-dejavu
 noto-fonts
 fastfetch
