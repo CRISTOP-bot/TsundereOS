@@ -1,4 +1,5 @@
-# TsundereOS additions to the official archiso releng package set.
+# TsundereOS additions. Fase 1 generica x86-64, sin CachyOS v3.
+# Recorte para <=1.5GB: un solo file manager (pcmanfm-qt), sin thunar/gvfs/git/vim/zsh completos.
 base
 linux-zen
 linux-firmware
@@ -18,10 +19,7 @@ gptfdisk
 arch-install-scripts
 sudo
 nano
-vim
 less
-bash-completion
-zsh
 tzdata
 iwd
 pipewire
@@ -33,7 +31,6 @@ mesa
 vulkan-icd-loader
 vulkan-intel
 vulkan-radeon
-mesa-utils
 labwc
 foot
 waybar
@@ -55,13 +52,10 @@ noto-fonts
 fastfetch
 nnn
 pcmanfm-qt
-thunar
-gvfs
 xdg-utils
 brightnessctl
 acpi
 curl
-git
 htop
 openssh
 reflector
