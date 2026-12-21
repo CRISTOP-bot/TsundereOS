@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><decoration>server</decoration><anchorEdgeRange>1</anchorEdgeRange></core>
+  <theme><name>TsundereDark</name><titlebar><height>28</height></titlebar></theme>
+  <keyboard>
+    <keybind key="W-space"><action name="Execute" command="wofi --show drun"/></keybind>
+    <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="pcmanfm-qt"/></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="W-m"><action name="Maximize"/></keybind>
+  </keyboard>
+</labwc_config>

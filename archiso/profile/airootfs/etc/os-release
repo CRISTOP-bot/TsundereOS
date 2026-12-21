@@ -1,0 +1,8 @@
+NAME="TsundereOS"
+PRETTY_NAME="TsundereOS 0.1.0-phase1"
+ID=tsundereos
+ID_LIKE=arch
+BUILD_ID=phase1
+VERSION_ID=0.1.0
+HOME_URL="https://github.com/CRISTOP-bot/TsundereOS"
+DEFAULT_HOSTNAME=tsundereos

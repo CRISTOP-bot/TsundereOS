@@ -1,0 +1,42 @@
+name: Build TsundereOS ISO (Fase 1)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar dependencias Arch (Docker)
+        run: |
+          sudo apt-get update && sudo apt-get install -y docker.io qemu-system-x86 ovmf xorriso squashfs-tools
+          docker pull archlinux:base-devel || docker pull archlinux:latest
+      - name: Construir ISO con mkarchiso dentro de Arch
+        run: |
+          set -e
+          docker run --privileged --rm -v "$PWD:/work" -w /work archlinux:latest bash -xeu -c '
+            pacman -Syu --noconfirm archiso mkinitcpio-archiso sudo
+            ./scripts/build-ci.sh
+          '
+      - name: Probar arranque QEMU BIOS y UEFI (sin KVM en runner: TCG)
+        continue-on-error: true
+        run: |
+          ISO=$(find out -name "*.iso" | head -1)
+          ./scripts/qemu-test.sh "$ISO" bios || true
+          ./scripts/qemu-test.sh "$ISO" uefi || true
+          cat qemu-logs/* 2>/dev/null | head -200 || true
+      - name: Subir artefactos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsundereos-phase1
+          path: |
+            out/*.iso
+            out/*.sha256
+            *.log
+            *.txt
+            qemu-logs/**
+            docs/package-sizes.tsv
+          if-no-files-found: warn
