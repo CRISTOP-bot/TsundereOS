@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 iso_name="tsundereos"
 iso_version="0.1.0-phase1"
-iso_label="TSUNDEREOS_PHASE1"
+iso_label="TSUNDEREOS_P1"
 iso_publisher="TsundereOS <https://github.com/CRISTOP-bot/TsundereOS>"
 iso_application="TsundereOS Live"
 install_dir="arch"
